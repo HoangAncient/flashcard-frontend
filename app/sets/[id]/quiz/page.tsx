@@ -1,37 +1,82 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+import QuizEngine from "@/components/QuizEngine";
+import { ChevronLeft, GraduationCap, FileText } from "lucide-react";
 
-export default function QuizPage() {
-  const [step, setStep] = useState("config"); // config | playing | result
-  const [numQuestions, setNumQuestions] = useState(10);
-  const [score, setScore] = useState(0);
+export default function QuizContainer() {
+  const { id } = useParams();
+  const router = useRouter();
+  const [cards, setCards] = useState([]);
+  const [mode, setMode] = useState<"selection" | "practice" | "test">(
+    "selection"
+  );
 
-  // Logic:
-  // 1. Lấy N câu hỏi ngẫu nhiên từ bộ học phần.
-  // 2. Với mỗi câu, hiển thị "Nghĩa" (Back) và 4 đáp án "Từ" (Front).
-  // 3. Tính điểm cuối cùng.
+  useEffect(() => {
+    api.getCards(Number(id)).then(setCards);
+  }, [id]);
+
+  if (mode === "selection") {
+    return (
+      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="max-w-4xl w-full">
+          <button
+            onClick={() => router.back()}
+            className="mb-8 flex items-center gap-2 text-slate-400 hover:text-indigo-600 transition font-bold"
+          >
+            <ChevronLeft /> Quay lại học phần
+          </button>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* Luyện tập */}
+            <div
+              onClick={() => setMode("practice")}
+              className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-xl hover:shadow-2xl hover:border-indigo-500 transition-all cursor-pointer group"
+            >
+              <div className="w-16 h-16 bg-green-50 text-green-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition">
+                <GraduationCap size={32} />
+              </div>
+              <h2 className="text-3xl font-black text-slate-800 mb-4">
+                Chế độ Luyện tập
+              </h2>
+              <p className="text-slate-500 leading-relaxed mb-8">
+                Học từ từ, xem đáp án ngay sau mỗi câu hỏi. AI sẽ giải thích tại
+                sao bạn đúng hoặc sai.
+              </p>
+              <div className="text-indigo-600 font-bold flex items-center gap-2">
+                Bắt đầu học ngay →
+              </div>
+            </div>
+
+            {/* Kiểm tra */}
+            <div
+              onClick={() => setMode("test")}
+              className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-xl hover:shadow-2xl hover:border-amber-500 transition-all cursor-pointer group"
+            >
+              <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition">
+                <FileText size={32} />
+              </div>
+              <h2 className="text-3xl font-black text-slate-800 mb-4">
+                Chế độ Kiểm tra
+              </h2>
+              <p className="text-slate-500 leading-relaxed mb-8">
+                Thử thách bản thân với áp lực phòng thi. Chỉ biết kết quả cuối
+                cùng sau khi đã nộp bài.
+              </p>
+              <div className="text-amber-600 font-bold flex items-center gap-2">
+                Bắt đầu thi thử →
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <div className="max-w-2xl mx-auto py-20 px-4">
-      {step === "config" && (
-        <div className="bg-white p-8 rounded-2xl shadow-xl border border-slate-100">
-          <h1 className="text-2xl font-bold mb-6">Thiết lập bài kiểm tra</h1>
-          <label className="block mb-4">Số lượng câu hỏi:</label>
-          <input
-            type="number"
-            value={numQuestions}
-            onChange={(e) => setNumQuestions(Number(e.target.value))}
-            className="w-full p-3 border rounded-xl mb-6 focus:ring-2 ring-indigo-500 outline-none"
-          />
-          <button
-            onClick={() => setStep("playing")}
-            className="w-full py-4 bg-indigo-600 text-white rounded-xl font-bold text-lg hover:bg-indigo-700 transition"
-          >
-            Bắt đầu làm bài
-          </button>
-        </div>
-      )}
-      {/* Logic Playing và Result sẽ render tương tự */}
-    </div>
+    <main className="min-h-screen bg-slate-50 py-20 px-4">
+      <QuizEngine cards={cards} mode={mode as any} />
+    </main>
   );
 }
